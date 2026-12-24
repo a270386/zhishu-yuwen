@@ -30,18 +30,111 @@ const syllabus=[
 let currentUnit=0;
 function render(){const unitGrid=document.getElementById('units');if(unitGrid)unitGrid.innerHTML=names.map((n,i)=>'<div class="tile" role="button" tabindex="0" onclick="openUnit('+i+')"><b>🐾 '+n+'</b><p class="small">点击进入本单元，选择学习部分。</p><button onclick="event.stopPropagation();openUnit('+i+')">进入单元 →</button></div>').join('');let due=[];Object.entries(data.reviews).forEach(([i,r])=>{if(r.some(x=>x.date<=day(0)&&!x.done))due.push(i)});document.getElementById('todayReview').innerHTML=due.length?'<b>今天待复习：</b>'+due.map(i=>names[i]).join('、')+' <button onclick="showTab(\'review\')">开始复习</button>':'今天没有到期复习。记得完成一个单元来安排复习哦！';document.getElementById('reviews').innerHTML=Object.entries(data.reviews).map(([i,rs])=>'<div class="task"><b>'+names[i]+'</b>'+rs.map((r,j)=>'<p>'+r.date+' · 第'+[1,3,7,14][j]+'天复习 · '+(r.done?'已完成':'待复习')+' <button onclick="finishReview('+i+','+j+')">完成</button></p>').join('')+'</div>').join('')||'尚无复习任务。';document.getElementById('stats').textContent='已完成 '+data.done+' 次练习 / '+Object.keys(data.completed).length+' 个单元';document.getElementById('progress').style.width=Math.min(100,Object.keys(data.completed).length/names.length*100)+'%';document.getElementById('parentStats').textContent='已完成单元：'+Object.keys(data.completed).length+'；累计练习：'+data.done+' 次。'}
 function openUnit(i){currentUnit=i;let parts=syllabus[i][0];document.getElementById('unitStage').innerHTML='<div class="crumb"><button onclick="render();">← 返回单元目录</button><b>'+names[i]+'</b></div><p class="muted">本单元分成 '+parts.length+' 个学习部分。按顺序学习，也可以选择任意部分进入。</p><div class="grid">'+parts.map((p,j)=>'<div class="part"><h3>第'+(j+1)+'部分：'+p+'</h3><p class="small">概念讲解 · 例题示范 · 自主练习 · 拓展思考</p><button class="primary" onclick="openLesson('+i+','+j+')">开始学习 →</button></div>').join('')+'</div>'}
-function openLesson(i,j){let topic=syllabus[i][0][j],desc=syllabus[i][1][j];let examples=[
-['例题：计算 36÷4×2。','乘除是同一级运算，按从左往右的顺序计算。先算36÷4=9，再算9×2=18。','练习：48÷6×3 = ?','24'],
-['例题：从上面观察由小正方体搭成的物体。','先数从上面能看到几个位置，再结合前面和侧面观察结果判断层数。','思考：为什么只看一个方向可能判断错误？','不同摆法可能有相同的单一视图。'],
-['例题：计算 25×17×4。','先交换顺序，算25×4×17=100×17=1700。','练习：125×8×6 = ?','6000'],
-['例题：0.6和0.60哪个大？','0.6=0.60。小数末尾添上0或去掉0，小数大小不变。','练习：把0.8写成百分之几。','80%'],
-['例题：一个三角形两个角分别是50°和60°，第三个角是多少？','三角形内角和是180°，第三个角=180°-50°-60°=70°。','练习：两个角是35°和85°，第三个角多少度？','60'],
-['例题：3.7+2.45。','小数点对齐：3.70+2.45=6.15。','练习：8.2-3.65 = ?','4.55'],
-['例题：一个图形向右平移3格。','图形每个对应点都向右移动3格，形状和大小保持不变。','思考：平移后图形的周长会改变吗？','不会'],
-['例题：4次测验总分是320分，平均分是多少？','平均数=总数量÷总份数=320÷4=80分。','练习：5个数的平均数是12，它们的总和是多少？','60'],
-['例题：两种方案分别需要8分钟和11分钟。','比较方案时，要明确目标和限制条件，再选择更合适的方案。','思考：怎样有序列出所有可能？','列表或画图']
+
+const lessonExamples=[
+[
+['例题1：计算 48÷6×5。','乘除同级，按从左往右：48÷6=8，8×5=40。','方法提醒：不要看到乘法就先算乘法，要看它在算式中的位置。'],
+['例题2：计算 120－24÷6。','先算除法：24÷6=4，再算减法：120－4=116。','易错点：不能从左到右不分运算级别地计算。'],
+['例题3：计算 (36＋18)÷6。','先算括号：36＋18=54，再算除法：54÷6=9。','拓展：括号改变运算顺序，但不改变括号内的计算规则。']
+],
+[
+['例题1：从正面观察三列小正方体。','先确定正面看到的列数和每列最高层数，再画出平面示意图。','观察方向一定要说清楚。'],
+['例题2：同一物体从上面和左面观察。','把两个方向看到的信息放在一起，排除不符合的摆法。','一个视图通常不能唯一确定立体图形。'],
+['例题3：根据三个视图判断摆放。','逐列核对前面、上面和侧面的格子数量，逐步还原。','可以用小方块实际摆一摆验证。']
+],
+[
+['例题1：计算 36＋58＋64。','交换加数位置：36＋64＋58=100＋58=158。','使用加法交换律和结合律。'],
+['例题2：计算 25×17×4。','先算25×4：25×4×17=100×17=1700。','看到25、125等数，可留意与4、8相乘。'],
+['例题3：计算 102×36。','把102看成100＋2：(100＋2)×36=3600＋72=3672。','这是乘法分配律的应用。']
+],
+[
+['例题1：0.7表示什么？','0.7表示7个十分之一，也就是十分之七。','小数点右边第一位是十分位。'],
+['例题2：比较 3.08 和 3.8。','整数部分相同，十分位0小于8，所以3.08<3.8。','位数不同可在末尾添0帮助比较：3.08和3.80。'],
+['例题3：把 4.5 改写成三位小数。','4.5=4.500。根据小数性质，在末尾添0，大小不变。','注意：不是在小数中间随意添0。']
+],
+[
+['例题1：一个三角形有两个角是45°和65°。','第三个角=180°－45°－65°=70°。','三角形内角和为180°。'],
+['例题2：三边长为3厘米、4厘米、8厘米，能围成三角形吗？','不能。3＋4=7，小于8，不满足任意两边之和大于第三边。','只要有一组两边之和不大于第三边，就不能围成。'],
+['例题3：一个三角形有一个直角，它是什么三角形？','它是直角三角形。一个三角形最多只有一个直角。','按角分类时，三角形分为锐角、直角、钝角三角形。']
+],
+[
+['例题1：计算 6.8＋3.45。','小数点对齐：6.80＋3.45=10.25。','相同数位对齐，不够位数时可以添0。'],
+['例题2：计算 12－4.76。','把12写成12.00：12.00－4.76=7.24。','整数也可以看成末尾有无限个0的小数。'],
+['例题3：计算 2.5＋3.6－1.8。','从左往右：2.5＋3.6=6.1，6.1－1.8=4.3。','可用估算检查答案是否合理。']
+],
+[
+['例题1：图形向右平移4格。','每个对应点都向右移动4格，再顺次连接。','平移前后图形形状、大小不变。'],
+['例题2：判断一个图形是否轴对称。','沿某条直线对折，若两侧能完全重合，这条直线就是对称轴。','一个图形可能有一条、几条或多条对称轴。'],
+['例题3：平移后周长是否变化？','平移不改变边长，因此周长不变。','平移改变位置，不改变形状和大小。']
+],
+[
+['例题1：5次测验总分是420分，平均分是多少？','420÷5=84分。','平均数=总数量÷总份数。'],
+['例题2：4个数的平均数是18，总和是多少？','18×4=72。','总数量=平均数×份数。'],
+['例题3：三组人数分别为12、15、18，平均每组多少人？','(12＋15＋18)÷3=15人。','求平均数时先求总量，再除以份数。']
+],
+[
+['例题1：两种方案分别用时12分钟和15分钟。','如果目标是尽快完成且其他条件相同，选择12分钟的方案。','优化问题先明确目标，再比较条件。'],
+['例题2：安排活动顺序怎样更省时间？','把可以同时进行的事情安排在同一时间段，减少等待。','用列表或流程图整理方案。'],
+['例题3：怎样避免推理遗漏？','按条件逐条列举，做完一项就标记，检查是否重复或遗漏。','有序思考比凭感觉猜更可靠。']
+]
 ];
-let ex=examples[i]||examples[0];document.getElementById('unitStage').innerHTML='<div class="crumb"><button onclick="openUnit('+i+')">← 返回本单元</button><span>第'+(j+1)+'部分</span></div><div class="lessonbox"><div class="small">🐱 猫老师课堂 · '+names[i]+'</div><h2>'+topic+'</h2><h3>一、今天学习什么</h3><p>'+desc+'</p><h3>二、例题讲解</h3><p><b>'+ex[0]+'</b></p><p>'+ex[1]+'</p><h3>三、轮到你试一试</h3><p>'+ex[2]+'</p><input id="lessonAnswer" placeholder="在这里输入答案或想法"><button class="primary" onclick="lessonCheck('+i+','+j+')">提交答案</button><p id="lessonFeedback"></p><h3>四、拓展提问</h3><p>你能不能自己编一道条件不同、问法不同，但考查同一个知识点的题目？说说你的思路。</p><div class="choice"><button onclick="speakLesson()">🔊 朗读本课</button><button onclick="showTab(&quot;ask&quot;)">💬 问问猫老师</button></div></div><button onclick="openLesson('+i+','+Math.max(0,j-1)+')">上一部分</button> <button class="primary" onclick="openLesson('+i+','+Math.min(syllabus[i][0].length-1,j+1)+')">下一部分 →</button> <button onclick="complete('+i+')">完成本单元并安排复习</button>'}
+function buildQuiz(i,j){
+ const q=[];
+ const add=(question,opts,ans,why)=>q.push({question,opts,ans,why});
+ if(i===0){
+  const sets=[
+   [36,4,2,18,'先除后乘，同级从左往右'],
+   [84,7,3,36,'先除后乘，同级从左往右'],
+   [96,8,4,48,'先除后乘，同级从左往右'],
+   [125,5,2,50,'先除后乘，同级从左往右'],
+   [144,12,3,36,'先除后乘，同级从左往右']
+  ];
+  sets.forEach((v,k)=>{let a=v[0]/v[1]*v[2];add('计算：'+v[0]+'÷'+v[1]+'×'+v[2]+'。',[String(a),String(a+2),String(a-2),String(a+10)],0,v[4]);});
+  [[120,24,6],[200,36,9],[150,45,5],[90,18,3],[300,48,6]].forEach(v=>{let a=v[0]-v[1]/v[2];add('计算：'+v[0]+'－'+v[1]+'÷'+v[2]+'。',[String(a),String((v[0]-v[1])/v[2]),String(v[0]/v[1]-v[2]),String(a+4)],0,'先算除法，再算减法。');});
+  [[36,18,6],[48,24,8],[75,25,5],[64,16,4],[81,27,6]].forEach(v=>{let a=(v[0]+v[1])/v[2];add('计算：（'+v[0]+'＋'+v[1]+'）÷'+v[2]+'。',[String(a),String(v[0]+v[1]/v[2]),String(a+2),String(a-2)],0,'先算括号里的加法，再算除法。');});
+  [[8,3,5],[7,4,6],[9,2,8],[6,5,7],[4,9,3]].forEach(v=>{let a=v[0]+v[1]*v[2];add('计算：'+v[0]+'＋'+v[1]+'×'+v[2]+'。',[String(a),String((v[0]+v[1])*v[2]),String(a+v[2]),String(a-1)],0,'先乘后加。');});
+ }else if(i===2){
+  [[25,4,17],[125,8,6],[36,25,4],[102,15,100],[48,5,2]].forEach((v,k)=>{let a=v[0]*v[1]*v[2];add('选择适合简算的计算结果：'+v.join('×')+'。',[String(a),String(a+100),String(a-100),String(a+10)],0,'观察能凑整的因数，使用乘法交换律、结合律。');});
+  [[36,64,27],[125,75,25],[48,52,19],[17,83,45],[39,61,28]].forEach(v=>{let a=v.reduce((x,y)=>x+y,0);add('计算：'+v.join('＋')+'。',[String(a),String(a+10),String(a-10),String(a+1)],0,'把能凑成整十、整百的数先结合。');});
+  [[99,12],[101,23],[25,16],[125,24],[48,11]].forEach(v=>{let a=v[0]*v[1];add('计算：'+v[0]+'×'+v[1]+'。',[String(a),String(a+v[1]),String(a-v[1]),String(a+100)],0,'把接近整十、整百的数拆开，运用乘法分配律。');});
+  [[25,36],[125,16],[4,275],[8,125],[50,18]].forEach(v=>{let a=v[0]*v[1];add('计算：'+v[0]+'×'+v[1]+'。',[String(a),String(a+25),String(a-25),String(a+100)],0,'寻找25×4、125×8、50×2等凑整组合。');});
+ }else if(i===3||i===5){
+  const decimals=i===3;
+  const vals=decimals?[[0.7,0.07],[2.5,2.50],[3.08,3.8],[0.46,0.5],[5.09,5.9],[4.2,4.20],[0.8,0.80],[6.03,6.3],[1.25,1.3],[7.04,7.4]]:[[6.8,3.45],[12,4.76],[2.5,3.6],[8.2,1.75],[10,6.38],[4.25,2.7],[7.06,0.94],[15.3,8.65],[9,3.28],[1.45,2.55]];
+  vals.forEach((v,k)=>{let a=decimals?(k%2===0?(v[0]===3.08?Number(v[0]<v[1]):Number(v[0]===v[1])):Number(v[0]===v[1])):Number((v[0]+v[1]).toFixed(2));let prompt=decimals?('比较 '+v[0]+' 和 '+v[1]+'，判断前者与后者的关系。'):('计算：'+v[0]+'＋'+v[1]+'。');let opts=decimals?['前者大','后者大','两者相等','无法比较']: [String(a),String(a+0.1),String(a-0.1),String(a+1)];let ans=decimals?(v[0]===v[1]?2:v[0]>v[1]?0:1):0;add(prompt,opts,ans,decimals?'先比较整数部分，再依次比较十分位、百分位。':'小数点对齐，相同数位相加。');});
+  if(!decimals)[[8.2,3.65],[12,5.8],[6.04,2.7],[10.5,0.86],[7,3.28],[20.1,9.75],[5.6,2.45],[13,6.09],[4.2,1.85],[9.01,0.9]].forEach(v=>{let a=Number((v[0]-v[1]).toFixed(2));add('计算：'+v[0]+'－'+v[1]+'。',[String(a),String(a+0.1),String(a-0.1),String(a+1)],0,'小数点对齐，不够减时向前一位借1。');});
+ }else if(i===4){
+  [[50,60],[35,85],[42,78],[90,35],[25,115],[68,47],[55,55],[30,90],[72,48],[15,95]].forEach(v=>{let a=180-v[0]-v[1];add('三角形两个内角分别是'+v[0]+'°和'+v[1]+'°，第三个角是多少？',[a+'°',(a+10)+'°',(a-10)+'°',(180-v[0])+'°'],0,'三角形内角和是180°。');});
+  [[3,4,8],[5,6,10],[4,7,9],[2,3,6],[6,8,10],[3,5,7],[4,4,9],[5,5,9],[7,8,10],[2,5,8]].forEach(v=>{let ok=v[0]+v[1]>v[2]&&v[0]+v[2]>v[1]&&v[1]+v[2]>v[0];add('三条边长为'+v.join('、')+'，能围成三角形吗？',['能','不能','一定是直角三角形','无法判断'],ok?0:1,'任意两边之和必须大于第三边。');});
+ }else if(i===7){
+  [[320,4],[420,5],[360,6],[280,4],[450,5],[540,6],[630,7],[240,3],[720,8],[810,9]].forEach(v=>{let a=v[0]/v[1];add(v[1]+'次活动的总得分是'+v[0]+'分，平均每次多少分？',[String(a),String(a+5),String(a-5),String(v[0]*v[1])],0,'平均数=总数量÷总份数。');});
+  [[12,4],[18,5],[16,6],[20,3],[15,8],[24,5],[13,7],[30,4],[22,6],[14,9]].forEach(v=>{let a=v[0]*v[1];add(v[1]+'个数的平均数是'+v[0]+'，这'+v[1]+'个数的总和是多少？',[String(a),String(a+v[1]),String(a-v[1]),String(v[0]+v[1])],0,'总数量=平均数×份数。');});
+ }else{
+  const topics=[
+   ['从正面、上面、左面观察同一个物体，看到的形状一定相同吗？',['一定相同','不一定相同','只会上面不同','只会正面不同'],1,'观察方向不同，看到的平面形状可能不同。'],
+   ['一个物体的一个视图能否总是确定它的完整形状？',['能','不能','只有正面能','只有上面能'],1,'不同立体摆法可能有相同的一个视图。'],
+   ['图形平移后，哪项保持不变？',['位置','方向','形状和大小','所在方格'],2,'平移改变位置，形状和大小不变。'],
+   ['轴对称图形沿对称轴对折后会怎样？',['完全重合','面积变大','边长变长','不能重合'],0,'对称轴两侧能够完全重合。'],
+   ['解决优化问题，第一步应该做什么？',['随便选方案','明确目标和限制条件','先猜答案','忽略时间'],1,'先明确目标与条件，再比较方案。']
+  ];
+  for(let k=0;k<20;k++){let t=topics[k%topics.length];add('第'+(k+1)+'题：'+t[0],t[1],t[2],t[3]);}
+ }
+ return q.slice(0,20);
+}
+function openLesson(i,j){
+ let topic=syllabus[i][0][j],desc=syllabus[i][1][j],exs=lessonExamples[i]||lessonExamples[0],quiz=buildQuiz(i,j);
+ let examplesHtml=exs.map((e,k)=>'<div class="task"><b>'+e[0]+'</b><p>'+e[1]+'</p><p class="small">🐾 '+e[2]+'</p></div>').join('');
+ let quizHtml=quiz.map((q,k)=>'<div class="task quizq" data-q="'+k+'"><b>'+ (k+1)+'、'+q.question+'</b><div class="choice">'+q.opts.map((o,n)=>'<label style="display:block;margin:6px 0"><input type="radio" name="q'+k+'" value="'+n+'" style="width:auto"> '+o+'</label>').join('')+'</div><div class="small" id="why'+k+'"></div></div>').join('');
+ document.getElementById('unitStage').innerHTML='<div class="crumb"><button onclick="openUnit('+i+')">← 返回本单元</button><span>'+names[i]+'</span><span>第'+(j+1)+'部分</span></div><div class="lessonbox"><div class="small">🐱 猫老师课堂 · 建议学习20—30分钟</div><h2>'+topic+'</h2><h3>一、知识讲解</h3><p>'+desc+'</p><p>学习方法：先读懂概念，再观察例题中的条件和步骤；做题时写出关键过程，最后用估算、逆运算或图形关系检查。</p><h3>二、典型例题（3道）</h3>'+examplesHtml+'<h3>三、举一反三</h3><p>请把例题中的数字、条件或提问方式改变，再独立解答。注意：不仅要会算，还要能解释为什么这样做。</p><div class="task"><b>变式挑战 A</b><p>'+exs[0][0].replace('例题1','变式题')+'</p><p>改变其中一个已知条件，重新计算，并说明解题顺序是否变化。</p></div><div class="task"><b>变式挑战 B</b><p>把本节例题改成一道生活应用题，写出算式、单位和答句。</p></div><h3>四、随堂小测（20道）</h3><p class="small">每题选择一个答案。提交后逐题显示正误和解析，系统会把错题加入错题记录。</p><div id="quizForm">'+quizHtml+'</div><button class="primary" onclick="submitLessonQuiz('+i+','+j+')">提交20道随堂小测</button><div id="quizResult" class="task"></div><div class="choice"><button onclick="speakLesson()">🔊 朗读本课</button><button onclick="showTab(&quot;ask&quot;)">💬 问问猫老师</button></div></div><button onclick="openLesson('+i+','+Math.max(0,j-1)+')">上一部分</button> <button class="primary" onclick="openLesson('+i+','+Math.min(syllabus[i][0].length-1,j+1)+')">下一部分 →</button> <button onclick="complete('+i+')">完成本单元并安排复习</button>';
+ window.currentLessonQuiz={i,j,quiz};
+}
+function submitLessonQuiz(i,j){
+ const pack=window.currentLessonQuiz;if(!pack)return;let score=0,miss=[];
+ pack.quiz.forEach((q,k)=>{let chosen=document.querySelector('input[name="q'+k+'"]:checked');let val=chosen?Number(chosen.value):-1;let ok=val===q.ans;if(ok)score++;else miss.push(k+1);let el=document.getElementById('why'+k);el.textContent=(ok?'✓ 回答正确。':'✗ 正确答案：'+q.opts[q.ans]+'。')+q.why;});
+ data.done=(Number(data.done)||0)+20;data.quizResults=data.quizResults||[];data.quizResults.push({unit:i,part:j,score,total:20,date:new Date().toISOString()});data.mistakes=data.mistakes||[];if(miss.length)data.mistakes.push({unit:i,part:j,questions:miss,score,date:new Date().toISOString()});save();
+ document.getElementById('quizResult').innerHTML='<b>本次得分：'+score+'/20</b><p>'+(score>=18?'太棒了！掌握得很扎实。':score>=14?'不错！把错题再做一遍。':'建议回看例题和概念，再进行一次练习。')+'</p><p>错题题号：'+(miss.length?miss.join('、'):'无')+'</p>';
+}
+
 function lessonCheck(i,j){let v=document.getElementById('lessonAnswer').value.trim();let expected=(syllabus[i][0][j]==='四则运算表示加、减、乘、除四种基本运算')?'18':null;document.getElementById('lessonFeedback').textContent=v?'收到你的答案！先检查计算过程，再尝试解释为什么这样做。':'先写下你的想法，猫老师会帮你检查。';data.done++;save()}
 function speakLesson(){let t=document.querySelector('.lessonbox')?.innerText;if('speechSynthesis'in window){let u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';speechSynthesis.speak(u)}else alert('当前浏览器暂不支持语音朗读。')}
 function complete(i){data.completed[i]=true;data.reviews[i]=[1,3,7,14].map(n=>({date:day(n),done:false}));save();alert('单元完成！已安排第1、3、7、14天复习。')}
