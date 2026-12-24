@@ -5,7 +5,7 @@
 </style></head><body><main class="wrap">
 <header class="hero"><div class="cat">🐱📚✏️</div><h1>喵喵数学屋</h1><div>每天进步一点点，让数学变得好玩！</div><p class="muted">自主学习 · 猫老师辅导 · 分层练习 · 单元复习</p></header>
 <nav class="tabs"><button class="active" data-tab="home">🏠 首页</button><button data-tab="learn">📖 学习单元</button><button data-tab="review">🔁 复习小课</button><button data-tab="practice">🧩 练习挑战</button><button data-tab="parent">👨‍👩‍👧 家长中心</button><button data-tab="ask">💬 问问猫老师</button></nav>
-<section id="home" class="page active"><div class="panel"><h2>🐾 欢迎回来，小数学家！</h2><p>学完一个单元后，明天会自动安排复习；如果当天没来，任务会保留到下次打开。</p><div id="todayReview"></div><div class="progress"><span id="progress"></span></div><p class="small" id="stats">已完成 0 次练习</p></div><div class="panel"><h2>🗺️ 我的知识掌握地图</h2><p class="small">根据最近测验成绩、练习次数和错题情况，动态显示每个部分的掌握情况。</p><div id="masterySummary" class="recommend"></div><div id="masteryMap" class="grid"></div></div><div class="grid"><div class="tile"><h3>📚 自主学习</h3>按单元学习概念、例题和方法。</div><div class="tile"><h3>🐱 猫老师</h3>随时输入问题，获得分步骤提示。</div><div class="tile"><h3>🔁 间隔复习</h3>完成单元后第1、3、7、14天复习。</div></div></section>
+<section id="home" class="page active"><div class="panel"><h2>🐾 欢迎回来，小数学家！</h2><p>学完一个单元后，明天会自动安排复习；如果当天没来，任务会保留到下次打开。</p><div id="todayReview"></div><div class="progress"><span id="progress"></span></div><p class="small" id="stats">已完成 0 次练习</p></div><div class="panel"><h2>🎓 三位学习伙伴</h2><p class="small">猫老师负责讲解，智能教练根据测验结果安排练习，学习管家安排预习与复习。当前智能建议基于本地学习记录运行。</p><div class="grid"><div class="tile"><h3>🐱 猫老师</h3><p>先听孩子怎么想，再给分层提示，不直接公布答案。</p><button onclick="showTab('ask')">向猫老师提问 →</button></div><div class="tile"><h3>🧠 智能教练</h3><p id="coachSummary">完成一次随堂测验后，生成个性化训练建议。</p><button class="primary" onclick="openCoach()">查看训练建议 →</button></div><div class="tile"><h3>📅 学习管家</h3><p id="managerSummary">安排每日学习、间隔复习和薄弱点回顾。</p><button onclick="openManager()">查看学习计划 →</button></div></div><div id="assistantWorkspace"></div></div><div class="panel"><h2>🗺️ 我的知识掌握地图</h2><p class="small">根据最近测验成绩、练习次数和错题情况，动态显示每个部分的掌握情况。</p><div id="masterySummary" class="recommend"></div><div id="masteryMap" class="grid"></div></div><div class="grid"><div class="tile"><h3>📚 自主学习</h3>按单元学习概念、例题和方法。</div><div class="tile"><h3>🐱 猫老师</h3>随时输入问题，获得分步骤提示。</div><div class="tile"><h3>🔁 间隔复习</h3>完成单元后第1、3、7、14天复习。</div></div></section>
 <section id="learn" class="page"><div class="panel"><h2>📖 学习单元</h2><p class="muted">课程内容先提供学习框架；后续可按你提供的教材逐课补齐原创例题和变式题。</p><div id="unitStage"><div class="grid" id="units"></div></div></div></section>
 <section id="review" class="page"><div class="panel"><h2>🔁 我的复习小课</h2><p>每次复习按“回忆概念—讲解重点—变式练习—自我检查”进行。</p><div id="reviews"></div></div></section>
 <section id="practice" class="page"><div class="panel"><h2>🧩 分层练习</h2><p>先试试：一个数由 3 个十、5 个一和 8 个十分之一组成，它是多少？</p><div class="voice-row"><input id="answer" placeholder="说出或输入你的答案，例如 35.8"><button class="mic" onclick="startVoice(&quot;answer&quot;)" title="语音输入">🎙️ 说答案</button></div><button class="primary" onclick="check()">提交答案</button><p id="feedback"></p><div class="small">练习等级：基础 · 变式 · 提高 · 拓展（完整题库将按教材单元逐步补齐）</div></div></section>
@@ -28,7 +28,30 @@ const syllabus=[
 [['优化思想','策略选择','简单推理'],['解决问题时，可以比较不同方案所需的时间或步骤。','有序思考、列表尝试，避免遗漏。','用已知条件逐步排除不可能的情况。']]
 ];
 let currentUnit=0;
-function render(){renderMasteryMap();const unitGrid=document.getElementById('units');if(unitGrid)unitGrid.innerHTML=names.map((n,i)=>'<div class="tile" role="button" tabindex="0" onclick="openUnit('+i+')"><b>🐾 '+n+'</b><p class="small">点击进入本单元，选择学习部分。</p><button onclick="event.stopPropagation();openUnit('+i+')">进入单元 →</button></div>').join('');let due=[];Object.entries(data.reviews).forEach(([i,r])=>{if(r.some(x=>x.date<=day(0)&&!x.done))due.push(i)});document.getElementById('todayReview').innerHTML=due.length?'<b>今天待复习：</b>'+due.map(i=>names[i]).join('、')+' <button onclick="showTab(\'review\')">开始复习</button>':'今天没有到期复习。记得完成一个单元来安排复习哦！';document.getElementById('reviews').innerHTML=Object.entries(data.reviews).map(([i,rs])=>'<div class="task"><b>'+names[i]+'</b><p class="small">本单元复习内容：'+(syllabus[Number(i)]?syllabus[Number(i)][0].join('、'):'单元知识回顾')+'</p>'+rs.map((r,j)=>'<div class="task"><b>第'+[1,3,7,14][j]+'天复习 · '+r.date+'</b><p>'+(r.done?'已完成':'待复习')+'</p><button class="primary" onclick="startReview('+i+','+j+')">进入复习小课 →</button> <button onclick="finishReview('+i+','+j+')">标记完成</button></div>').join('')+'</div>').join('')||'<div class="task"><b>还没有生成复习任务</b><p>完成任意一个学习单元后，系统会自动安排第1、3、7、14天复习。你也可以先进入学习单元，完成第一单元来生成复习计划。</p><button class="primary" onclick="showTab(\'learn\')">去学习单元</button></div>';document.getElementById('stats').textContent='已完成 '+data.done+' 次练习 / '+Object.keys(data.completed).length+' 个单元';document.getElementById('progress').style.width=Math.min(100,Object.keys(data.completed).length/names.length*100)+'%';document.getElementById('parentStats').textContent='已完成单元：'+Object.keys(data.completed).length+'；累计练习：'+data.done+' 次。'}
+
+function openCoach(){
+ const host=document.getElementById('assistantWorkspace');if(!host)return;
+ const all=[];names.forEach((n,i)=>syllabus[i][0].forEach((p,j)=>{const m=data.mastery&&data.mastery[i+'-'+j];if(m)all.push({i,j,p,best:m.best||0,attempts:m.attempts||0,last:m.lastAt||''});}));
+ all.sort((a,b)=>a.best-b.best);const weak=all.filter(x=>x.best<14).slice(0,4),strong=all.filter(x=>x.best>=18).slice(0,3);
+ const rec=weak.length?weak.map(x=>'<div class="task"><b>需要加强：'+x.p+'</b><p>最近最佳成绩 '+x.best+'/20，建议回到概念动画，再做基础题和变式题。</p><button onclick="openLesson('+x.i+','+x.j+')">去补强 →</button></div>').join(''):'<div class="task">目前没有明显薄弱项。建议继续完成未测部分，并尝试拓展挑战。</div>';
+ host.innerHTML='<div class="recommend"><h3>🧠 智能教练 · 个性化训练建议</h3><p>依据已保存的测验成绩生成。已分析 '+all.length+' 个学习部分。</p><h4>优先补强</h4>'+rec+'<h4>表现稳定</h4>'+(strong.length?'<p>'+strong.map(x=>x.p+'（'+x.best+'/20）').join('、')+'</p>':'<p>还没有达到18分的记录，继续练习就会看到进步。</p>')+'<p class="small">训练规则：低于14分先回看概念并做基础练习；14—17分做同类变式；18分及以上进入综合应用。此为本地规则引擎，并非在线AI自动判卷。</p></div>';
+ host.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function openManager(){
+ const host=document.getElementById('assistantWorkspace');if(!host)return;
+ const today=day(0),due=[];
+ Object.entries(data.reviews||{}).forEach(([i,rs])=>rs.forEach((r,j)=>{if(r.date<=today&&!r.done)due.push({i:Number(i),j,date:r.date});}));
+ const latest=(data.quizResults||[]).slice(-5).reverse();
+ const reviewHtml=due.length?due.map(x=>'<div class="task"><b>'+names[x.i]+' · '+[1,3,7,14][x.j]+'天复习</b><p>复习日期：'+x.date+'</p><button onclick="showTab(\'review\');startReview('+x.i+','+x.j+')">开始复习 →</button></div>').join(''):'<div class="task">今天没有到期复习。可以选择一个薄弱知识点进行10分钟回顾。</div>';
+ host.innerHTML='<div class="recommend"><h3>📅 学习管家 · 今日计划</h3><ol><li>预习：选择一个尚未学习的部分，观看预习微课。</li><li>学习：完成例题探索和至少一组自主练习。</li><li>检测：完成20道随堂小测，记录掌握情况。</li><li>复习：先完成今天到期的复习任务。</li></ol><h4>今天待复习</h4>'+reviewHtml+'<h4>最近测验记录</h4>'+(latest.length?latest.map(x=>'<p class="small">'+names[x.unit]+' · '+syllabus[x.unit][0][x.part]+'：'+x.score+'/'+x.total+'（'+new Date(x.date).toLocaleDateString()+'）</p>').join(''):'<p>完成第一次随堂测验后，这里会显示学习记录。</p>')+'<p class="small">计划会根据本地记录展示；复习日期沿用第1、3、7、14天安排。</p></div>';
+ host.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function refreshLearningPartners(){
+ const coach=document.getElementById('coachSummary'),manager=document.getElementById('managerSummary');
+ if(coach){const all=Object.values(data.mastery||{});const weak=all.filter(x=>(x.best||0)<14).length;coach.textContent=all.length?'已分析 '+all.length+' 个学习部分；'+(weak?'发现 '+weak+' 个待加强部分。':'暂未发现明显薄弱点。'):'完成测验后生成训练建议。';}
+ if(manager){const due=Object.values(data.reviews||{}).flat().filter(x=>x.date<=day(0)&&!x.done).length;manager.textContent=due?'今天有 '+due+' 项复习待完成。':'为你安排学习与间隔复习。';}
+}
+function render(){refreshLearningPartners();renderMasteryMap();const unitGrid=document.getElementById('units');if(unitGrid)unitGrid.innerHTML=names.map((n,i)=>'<div class="tile" role="button" tabindex="0" onclick="openUnit('+i+')"><b>🐾 '+n+'</b><p class="small">点击进入本单元，选择学习部分。</p><button onclick="event.stopPropagation();openUnit('+i+')">进入单元 →</button></div>').join('');let due=[];Object.entries(data.reviews).forEach(([i,r])=>{if(r.some(x=>x.date<=day(0)&&!x.done))due.push(i)});document.getElementById('todayReview').innerHTML=due.length?'<b>今天待复习：</b>'+due.map(i=>names[i]).join('、')+' <button onclick="showTab(\'review\')">开始复习</button>':'今天没有到期复习。记得完成一个单元来安排复习哦！';document.getElementById('reviews').innerHTML=Object.entries(data.reviews).map(([i,rs])=>'<div class="task"><b>'+names[i]+'</b><p class="small">本单元复习内容：'+(syllabus[Number(i)]?syllabus[Number(i)][0].join('、'):'单元知识回顾')+'</p>'+rs.map((r,j)=>'<div class="task"><b>第'+[1,3,7,14][j]+'天复习 · '+r.date+'</b><p>'+(r.done?'已完成':'待复习')+'</p><button class="primary" onclick="startReview('+i+','+j+')">进入复习小课 →</button> <button onclick="finishReview('+i+','+j+')">标记完成</button></div>').join('')+'</div>').join('')||'<div class="task"><b>还没有生成复习任务</b><p>完成任意一个学习单元后，系统会自动安排第1、3、7、14天复习。你也可以先进入学习单元，完成第一单元来生成复习计划。</p><button class="primary" onclick="showTab(\'learn\')">去学习单元</button></div>';document.getElementById('stats').textContent='已完成 '+data.done+' 次练习 / '+Object.keys(data.completed).length+' 个单元';document.getElementById('progress').style.width=Math.min(100,Object.keys(data.completed).length/names.length*100)+'%';document.getElementById('parentStats').textContent='已完成单元：'+Object.keys(data.completed).length+'；累计练习：'+data.done+' 次。'}
 
 function renderMasteryMap(){
  const host=document.getElementById('masteryMap');if(!host)return;data.mastery=data.mastery||{};
@@ -254,7 +277,17 @@ function startVoice(targetId){
  try{target.dataset.voiceBase=target.value.trim()?(target.value.trim()+' '):'';recognition.start();}catch(e){if(status)status.textContent='无法启动麦克风，请稍后重试。';}
 }
 
-function askTeacher(){let q=document.getElementById('question').value.trim();document.getElementById('reply').textContent=q?'猫老师提示：先找出题目告诉我们的条件，再想一想它问什么。你能先说说自己已经知道的部分吗？（这是离线提示，不是在线AI回答。）':'先写下你不懂的题目，猫老师就来帮你梳理思路。'}
+function askTeacher(){
+ const q=document.getElementById('question').value.trim(),box=document.getElementById('reply');
+ if(!q){box.textContent='先写下或说出你不懂的题目，猫老师就来帮你梳理思路。';return;}
+ const hints=[
+  '第一步：把题目中的已知条件圈出来。第二步：用自己的话说清楚它要求什么。第三步：试着画图或列表表示数量关系。',
+  '先别急着计算。想一想：题目中的每个数字代表什么？它们之间是合并、比较、平均分，还是倍数关系？',
+  '试着估一估答案的范围，再选择计算方法。算完后检查单位、运算顺序和结果是否符合生活常识。'
+ ];
+ const key=q.includes('小数')?'小数':q.includes('三角形')||q.includes('角')?'图形':q.includes('平均')||q.includes('统计')?'统计':q.includes('乘')||q.includes('除')||q.includes('加')||q.includes('减')?'运算':'数量关系';
+ box.innerHTML='<b>🐱 猫老师先给你一个提示</b><p>我看到你问的是「'+key+'」相关问题。</p><ol>'+hints.map(x=>'<li>'+x+'</li>').join('')+'</ol><p><b>轮到你：</b>你觉得题目中最重要的条件是哪一个？</p><textarea id="teacherFollowup" rows="2" placeholder="说说你的想法……"></textarea><div class="voice-row"><button class="mic" onclick="startVoice(\'teacherFollowup\')">🎙️ 语音回答</button></div><p class="small">猫老师当前使用本地引导规则，不会假装已经连接在线AI。</p>';
+}
 function showTab(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===id))}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));function exportData(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=u;a.download='喵喵数学屋学习记录.json';a.click();URL.revokeObjectURL(u)}render();
 </script></body></html>
