@@ -139,17 +139,35 @@ const previewLessons=[
 [['怎样安排事情更省时？','班级准备春游，要安排路线、集合和活动顺序。','不同安排可能花费不同时间，也可能受到条件限制。','练习有序列举、比较方案。'],['先明确目标和限制','要省时间、少走路还是让每个人都有任务？','把可行方案列出来，再逐一比较。']]
 ];
 function stopPreview(){if(window.previewTimer)clearTimeout(window.previewTimer);if(window.speechSynthesis)speechSynthesis.cancel();window.previewPlaying=false;const s=document.getElementById('previewStatus');if(s)s.textContent='预习已暂停。';}
+function previewDots(count,cols=8){
+ let out='';for(let k=0;k<count;k++){const x=18+(k%cols)*25,y=18+Math.floor(k/cols)*25;out+='<circle cx="'+x+'" cy="'+y+'" r="8" fill="#F4A64E" stroke="#9B6335" stroke-width="1.2"/>';}return out;
+}
+function previewVisual(i,step){
+ if(i===0){
+  const frames=[
+   {title:'运动会发放贴纸',desc:'3个小组，每组4名同学。每人先领1张贴纸。',svg:'<svg viewBox="0 0 250 125" width="100%" height="125"><rect x="8" y="8" width="72" height="105" rx="12" fill="#FCE8D5"/><rect x="89" y="8" width="72" height="105" rx="12" fill="#E9E2FA"/><rect x="170" y="8" width="72" height="105" rx="12" fill="#DFF1E2"/>'+Array.from({length:3},(_,g)=>Array.from({length:4},(_,k)=>'<circle cx="'+(26+g*81+(k%2)*25)+'" cy="'+(38+Math.floor(k/2)*35)+'" r="8" fill="#F4A64E"/>').join('')).join('')+'</svg>',talk:'先看三个小组，每组有四个点点，表示每组四名同学。'},
+   {title:'先数出三组共有多少人',desc:'4 + 4 + 4 = 12。也可以用乘法：3 × 4 = 12。',svg:'<svg viewBox="0 0 250 125" width="100%" height="125">'+previewDots(12,6)+'</svg>',talk:'把三组的点点合起来，一共十二个。三个四相加，也就是三乘四。'},
+   {title:'老师又请2名志愿者帮忙',desc:'原来有12人，又增加2人。',svg:'<svg viewBox="0 0 250 125" width="100%" height="125">'+previewDots(12,6)+'<circle cx="176" cy="42" r="9" fill="#7BB7D8"/><circle cx="201" cy="42" r="9" fill="#7BB7D8"/><text x="187" y="91" text-anchor="middle" font-size="13" fill="#493b35">再加2人</text></svg>',talk:'现在又来了两名志愿者，用加法把原来的十二人和新增两人合起来。'},
+   {title:'总人数是多少？',desc:'3 × 4 + 2 = 12 + 2 = 14（人）。',svg:'<svg viewBox="0 0 250 125" width="100%" height="125">'+previewDots(12,7)+'<circle cx="207" cy="42" r="8" fill="#7BB7D8"/><circle cx="232" cy="42" r="8" fill="#7BB7D8"/></svg>',talk:'所以一共有十四人。先算三组每组四人，再加上两名志愿者。我们先通过点点理解发生了什么，再自己想一想为什么要这样计算。'}
+  ];return frames[step];
+ }
+ const generic=[
+  {title:'先观察生活中的问题',desc:'把题目中的物品、数量或图形画出来。',svg:'<svg viewBox="0 0 250 125" width="100%" height="125">'+previewDots(8,4)+'</svg>',talk:'先把题目中的信息变成图画，观察它们之间的关系。'},
+  {title:'把信息分类整理',desc:'看看哪些信息相同，哪些信息不同。',svg:'<svg viewBox="0 0 250 125" width="100%" height="125"><rect x="15" y="10" width="95" height="100" rx="12" fill="#FCE8D5"/><rect x="140" y="10" width="95" height="100" rx="12" fill="#E9E2FA"/>'+previewDots(4,2)+'</svg>',talk:'将信息分组，可以帮助我们更清楚地发现规律。'},
+  {title:'尝试解释发现',desc:'用自己的话说说你看到了什么。',svg:'<svg viewBox="0 0 250 125" width="100%" height="125">'+previewDots(10,5)+'</svg>',talk:'观察图形和数量的变化，试着说出自己的发现。'},
+  {title:'带着问题开始学习',desc:'先提出猜想，再通过操作和练习验证。',svg:'<svg viewBox="0 0 250 125" width="100%" height="125"><path d="M20 90 Q125 5 230 90" fill="none" stroke="#8D78C7" stroke-width="4"/><circle cx="125" cy="47" r="12" fill="#F4A64E"/></svg>',talk:'现在请带着问题进入课堂，自己尝试发现规律。'}
+ ];return generic[step];
+}
 function playPreview(i,j){
- stopPreview();const data=previewLessons[i]||previewLessons[0],topic=syllabus[i][0][j];
- const segs=[['情境导入',data[0][0]+' '+data[0][1]],['观察与发现',data[0][2]],['本节概念预告',data[1][0]+' '+data[1][1]],['带着问题学习','本节主题是：'+topic+'。'+data[0][3]]];
- let n=0;window.previewPlaying=true;
- const next=()=>{if(!window.previewPlaying||n>=segs.length){window.previewPlaying=false;const st=document.getElementById('previewStatus');if(st)st.textContent='预习播放完毕。现在带着问题开始探索吧！';return;}
- const frame=document.getElementById('previewFrame'),st=document.getElementById('previewStatus'),bar=document.getElementById('previewProgress'),seg=segs[n];
- if(frame)frame.innerHTML='<div style="font-size:38px;margin:8px">🐱 🎬</div><div class="small">第'+(n+1)+' / '+segs.length+'幕 · '+seg[0]+'</div><h3>'+topic+'</h3><p style="font-size:18px">'+seg[1]+'</p>';
- if(st)st.textContent='正在播放预习微课……';if(bar)bar.style.width=((n+1)/segs.length*100)+'%';
- if('speechSynthesis'in window){const u=new SpeechSynthesisUtterance(seg[1]);u.lang='zh-CN';u.rate=0.88;u.onend=()=>{n++;window.previewTimer=setTimeout(next,450)};u.onerror=()=>{n++;window.previewTimer=setTimeout(next,1600)};speechSynthesis.speak(u);}else{n++;window.previewTimer=setTimeout(next,5000);}
+ stopPreview();const topic=syllabus[i][0][j],steps=[0,1,2,3];let n=0;window.previewPlaying=true;
+ const next=()=>{if(!window.previewPlaying||n>=steps.length){window.previewPlaying=false;const st=document.getElementById('previewStatus');if(st)st.textContent='动画预习播放完毕。现在带着刚才的问题开始探索吧！';return;}
+ const v=previewVisual(i,n),frame=document.getElementById('previewFrame'),st=document.getElementById('previewStatus'),bar=document.getElementById('previewProgress');
+ if(frame)frame.innerHTML='<div style="font-size:30px">🐱 🎬</div><div class="small">动画第'+(n+1)+' / 4幕</div><h3>'+v.title+'</h3>'+v.svg+'<p style="font-size:17px;font-weight:700">'+v.desc+'</p><p class="small">'+(i===0?'生活情境：运动会小组发放贴纸':'生活情境：观察、整理和发现数学规律')+'</p>';
+ if(st)st.textContent='猫老师讲解：'+v.talk;if(bar)bar.style.width=((n+1)/4*100)+'%';
+ if('speechSynthesis'in window){const u=new SpeechSynthesisUtterance(v.talk+'。'+v.desc);u.lang='zh-CN';u.rate=0.86;u.onend=()=>{n++;window.previewTimer=setTimeout(next,650)};u.onerror=()=>{n++;window.previewTimer=setTimeout(next,2000)};speechSynthesis.speak(u);}else{n++;window.previewTimer=setTimeout(next,5000);}
  };next();
 }
+
 function openLesson(i,j){
  let topic=syllabus[i][0][j],desc=syllabus[i][1][j],exs=lessonExamples[i]||lessonExamples[0],quiz=buildQuiz(i,j);
  const exampleScenes=[['运动会分组：36名同学平均分成4队，每队再安排2名小队长负责物资。','图书角整理：120本图书先按6层书架平均摆放，再计算其中4层的图书数。','春游分车：一共有25箱饮用水，每车先装4箱，再安排17辆车。'],['搭积木：从正面、上面和侧面观察同一组积木。','整理教室：只看一个方向，可能有不同的摆放方式。','模型制作：结合三个方向的观察图还原物体。'],['义卖采购：买25盒彩笔，每盒17元，另有4组同样的订单需要比较简便算法。','花坛种植：三段花坛长度分别为36米、64米和27米，计算总长度。','文具采购：每本练习册接近100元的整批数量，试着拆分计算总价。'],['超市称重：一袋水果重0.7千克，另一袋重0.07千克。','烘焙配料：配方需要2.5杯牛奶，记录成2.50杯是否改变用量？','测量桌面：桌长3.08米，另一张桌长3.8米，比较哪张更长。'],['校园花坛：三角形花坛两个角分别为45°和65°。','制作旗帜：三根木条长度为3、4、8分米，判断能否围成三角形。','搭建帐篷：支架形成三角形，已知两个角，求第三个角。'],['购物结账：商品价格分别为6.8元和3.45元，计算合计。','家庭预算：有12元，购买4.76元的物品后还剩多少？','制作饮料：先加入2.5升果汁，再加入3.6升水，最后倒出1.8升。'],['校园地面图案：将一个图案向右平移4格。','剪纸活动：沿一条折痕对折，观察两侧能否重合。','地图路线：在方格图上把图形平移，观察位置和大小变化。'],['班级体测：4名同学跑步成绩合计320秒，求平均成绩。','读书统计：4个小组平均读书18本，求总本数。','环保调查：三个小组收集12、15、18千克废纸，求平均数。'],['春游安排：比较两条路线的用时和限制条件。','值日安排：把任务分配给不同同学，减少等待。','活动组织：列出不同方案并检查有没有遗漏。']];
